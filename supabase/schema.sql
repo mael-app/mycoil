@@ -25,6 +25,7 @@ create table public.push_subscriptions (
   endpoint text not null,
   p256dh text not null,
   auth text not null,
+  timezone text,
   created_at timestamptz not null default now(),
   unique (user_id, endpoint)
 );

@@ -14,6 +14,20 @@ const applicationServer = await webpush.ApplicationServer.new({
   vapidKeys
 });
 
+// Nothing is sent between these local hours: a reminder due at night waits for the morning.
+const QUIET_FROM = 22;
+const QUIET_UNTIL = 9;
+
+function isQuiet(timezone: string | null) {
+  if (!timezone) return false;
+  try {
+    const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: timezone, hour: 'numeric', hourCycle: 'h23' }).format());
+    return hour >= QUIET_FROM || hour < QUIET_UNTIL;
+  } catch {
+    return false;
+  }
+}
+
 Deno.serve(async (request) => {
   if (request.headers.get('x-cron-secret') !== cronSecret) {
     return new Response('Unauthorized', { status: 401 });
@@ -35,8 +49,11 @@ Deno.serve(async (request) => {
 
     const { data: subscriptions } = await supabase
       .from('push_subscriptions')
-      .select('id, endpoint, p256dh, auth')
+      .select('id, endpoint, p256dh, auth, timezone')
       .eq('user_id', setting.user_id);
+
+    // Devices are notified together, so wait until it is daytime for all of them.
+    if (subscriptions?.some((subscription) => isQuiet(subscription.timezone))) continue;
 
     let delivered = false;
     for (const subscription of subscriptions ?? []) {

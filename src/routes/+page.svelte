@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import Coil from '#lib/components/Coil.svelte';
   import Sheet from '#lib/components/Sheet.svelte';
-  import { enablePushNotifications, getPushStatus } from '#lib/push.ts';
+  import { enablePushNotifications, getPushStatus, refreshPushTimezone } from '#lib/push.ts';
   import { coilState, changeCoil, clearPlan, createPlan, currentUser, initializeAuth, postponeChange, refill, signIn, signOut, signUp, updateDeadline } from '#lib/stores/coils.ts';
   import type { CoilEvent } from '#lib/types.ts';
 
@@ -87,16 +87,20 @@
 
   onMount(() => {
     ready = true;
-    void initializeAuth();
+    void initializeAuth().then(refreshPushTimezone);
     void getPushStatus().then((status) => pushStatus = status);
 
     // The installed app stays open for days: keep the countdown current.
     const refresh = () => now = new Date();
+    const resume = () => {
+      refresh();
+      if (document.visibilityState === 'visible') void refreshPushTimezone();
+    };
     const timer = window.setInterval(refresh, 60_000);
-    document.addEventListener('visibilitychange', refresh);
+    document.addEventListener('visibilitychange', resume);
     return () => {
       window.clearInterval(timer);
-      document.removeEventListener('visibilitychange', refresh);
+      document.removeEventListener('visibilitychange', resume);
     };
   });
 

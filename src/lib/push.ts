@@ -69,12 +69,26 @@ async function subscribeDevice() {
     user_id: user.id,
     endpoint: json.endpoint,
     p256dh: json.keys.p256dh,
-    auth: json.keys.auth
+    auth: json.keys.auth,
+    timezone: deviceTimezone()
   }, { onConflict: 'user_id,endpoint' }));
   // Without a saved row nothing can be sent: let the button offer another try.
   if (error) await subscription.unsubscribe();
 
   return { error: error?.message ?? null };
+}
+
+function deviceTimezone() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+}
+
+/** Keeps night hours right when the device travels. */
+export async function refreshPushTimezone() {
+  if (!browser || !supabase || !('serviceWorker' in navigator)) return;
+  const registration = await navigator.serviceWorker.getRegistration('/');
+  const subscription = await registration?.pushManager?.getSubscription();
+  if (!subscription) return;
+  await supabase.from('push_subscriptions').update({ timezone: deviceTimezone() }).eq('endpoint', subscription.endpoint);
 }
 
 export async function getPushStatus() {
