@@ -199,7 +199,8 @@ export function postponeChange() {
   coilState.update((state) => {
     if (!state) return state;
     const now = new Date();
-    const next = new Date(state.nextChangeAt);
+    // When the change is already overdue, the extra day starts now.
+    const next = new Date(Math.max(now.getTime(), new Date(state.nextChangeAt).getTime()));
     const nextChangeAt = addDays(next, 1);
     const event: CoilEvent = { id: crypto.randomUUID(), type: 'postpone', occurredAt: now.toISOString() };
     return { ...state, nextChangeAt, postponeUntil: addDays(now, 1), lastNotifiedAt: null, updatedAt: now.toISOString(), events: [event, ...state.events] };
