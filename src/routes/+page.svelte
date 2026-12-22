@@ -2,8 +2,8 @@
   import { Bell, CalendarDays, Check, ChevronRight, CircleHelp, Clock3, Flame, History, LogOut, PackagePlus, RotateCcw, Settings2, ShieldCheck, UserRound, Zap } from '@lucide/svelte';
   import { onMount } from 'svelte';
   import { fade } from 'svelte/transition';
-  import { enablePushNotifications, getPushStatus } from '$lib/push';
-  import { coilState, changeCoil, clearPlan, createPlan, currentUser, initializeAuth, postponeChange, refill, signIn, signOut, signUp, updateDeadline } from '$lib/stores/coils';
+  import { enablePushNotifications, getPushStatus } from '#lib/push.ts';
+  import { coilState, changeCoil, clearPlan, createPlan, currentUser, initializeAuth, postponeChange, refill, signIn, signOut, signUp, updateDeadline } from '#lib/stores/coils.ts';
 
   let activeTab = 'Today';
   let showSetup = false;

@@ -1,6 +1,6 @@
-import { browser } from '$app/environment';
-import { env } from '$env/dynamic/public';
-import { supabase } from '$lib/supabase';
+import { browser } from '$app/env';
+import * as env from '$app/env/public';
+import { supabase } from '#lib/supabase.ts';
 
 function decodeBase64Url(value: string) {
   const padding = '='.repeat((4 - value.length % 4) % 4);
