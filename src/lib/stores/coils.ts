@@ -219,8 +219,13 @@ export function updateDeadline(deadline: string) {
   coilState.update((state) => {
     if (!state) return state;
     const now = new Date();
-    const intervalDays = daysBetween(now, new Date(deadline)) / Math.max(1, state.coilCount);
-    return { ...state, deadline: new Date(deadline).toISOString(), intervalDays, nextChangeAt: addDays(now, intervalDays), lastNotifiedAt: null, updatedAt: now.toISOString() };
+    // The coil in use counts from the day it was fitted, so a new date never restarts it.
+    const start = new Date(state.currentCoilStartedAt);
+    const intervalDays = daysBetween(start, new Date(deadline)) / Math.max(1, state.coilCount);
+    const planned = addDays(start, intervalDays);
+    const postponed = state.postponeUntil && new Date(state.postponeUntil) > now ? state.postponeUntil : null;
+    const nextChangeAt = postponed && new Date(postponed) > new Date(planned) ? postponed : planned;
+    return { ...state, deadline: new Date(deadline).toISOString(), intervalDays, nextChangeAt, lastNotifiedAt: null, updatedAt: now.toISOString() };
   });
 }
 

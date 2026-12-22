@@ -218,7 +218,7 @@
   <Sheet title="Change date" onclose={() => sheet = null}>
     <form onsubmit={(event) => submit(event, () => updateDeadline(deadline))}>
       <label>Make your coils last until<input type="date" min={toDateInput(new Date(now.getTime() + DAY))} required bind:value={deadline} /></label>
-      <p class="note">Your next change will be recalculated from today.</p>
+      <p class="note">Your rhythm is recalculated from the day you fitted your current coil.</p>
       <button class="button primary">Change date</button>
     </form>
   </Sheet>
