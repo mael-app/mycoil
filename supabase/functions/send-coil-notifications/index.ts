@@ -8,13 +8,14 @@ const supabase = createClient(
 const vapidSubject = Deno.env.get('VAPID_SUBJECT')!;
 const vapidKeys = await webpush.importVapidKeys(JSON.parse(Deno.env.get('VAPID_KEYS_JSON')!));
 const cronSecret = Deno.env.get('CRON_SECRET');
+if (!cronSecret) throw new Error('CRON_SECRET is not set.');
 const applicationServer = await webpush.ApplicationServer.new({
   contactInformation: vapidSubject,
   vapidKeys
 });
 
 Deno.serve(async (request) => {
-  if (cronSecret && request.headers.get('x-cron-secret') !== cronSecret) {
+  if (request.headers.get('x-cron-secret') !== cronSecret) {
     return new Response('Unauthorized', { status: 401 });
   }
 
@@ -28,6 +29,7 @@ Deno.serve(async (request) => {
   if (settingsError) return Response.json({ error: settingsError.message }, { status: 500 });
 
   let sent = 0;
+  let failed = 0;
   for (const setting of settings ?? []) {
     if (setting.last_notified_at && new Date(setting.last_notified_at) >= new Date(setting.next_change_at)) continue;
 
@@ -48,13 +50,19 @@ Deno.serve(async (request) => {
           body: 'Your current coil has reached its rhythm. Swap it when you are ready.',
           url: '/',
           tag: `coil-change-${setting.user_id}`
-        }), { ttl: 3600, urgency: webpush.Urgency.High, topic: `coil-${setting.user_id}` });
+        }), { ttl: 86_400, urgency: webpush.Urgency.High, topic: 'coil-change' });
         delivered = true;
         sent += 1;
       } catch (error) {
-        if (error instanceof webpush.PushMessageError && error.isGone()) {
+        if (error instanceof webpush.PushMessageError && [404, 410].includes(error.response.status)) {
           await supabase.from('push_subscriptions').delete().eq('id', subscription.id);
+          continue;
         }
+        failed += 1;
+        const reason = error instanceof webpush.PushMessageError
+          ? `${error.response.status} ${await error.response.text()}`
+          : String(error);
+        console.error(`Push to subscription ${subscription.id} failed: ${reason}`);
       }
     }
 
@@ -63,5 +71,5 @@ Deno.serve(async (request) => {
     }
   }
 
-  return Response.json({ sent });
+  return Response.json({ sent, failed });
 });

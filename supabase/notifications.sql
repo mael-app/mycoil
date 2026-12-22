@@ -1,6 +1,9 @@
 -- Run this after deploying the send-coil-notifications function.
 -- Store project_url and cron_secret in Supabase Vault first.
 
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+
 select cron.schedule(
   'send-coil-notifications-hourly',
   '0 * * * *',
