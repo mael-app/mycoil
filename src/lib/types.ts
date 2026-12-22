@@ -16,5 +16,6 @@ export type CoilState = {
   intervalDays: number;
   postponeUntil: string | null;
   lastNotifiedAt: string | null;
+  updatedAt?: string;
   events: CoilEvent[];
 };

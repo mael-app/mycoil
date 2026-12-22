@@ -1,4 +1,5 @@
 import { browser } from '$app/env';
+import { lastChangedAt, mergeStates } from '#lib/merge.ts';
 import { supabase } from '#lib/supabase.ts';
 import type { User } from '@supabase/supabase-js';
 import { writable } from 'svelte/store';
@@ -39,8 +40,8 @@ function settingsRow(state: CoilState, userId: string) {
     next_change_at: state.nextChangeAt,
     interval_days: state.intervalDays,
     postpone_until: state.postponeUntil,
-    last_notified_at: state.lastNotifiedAt,
-    updated_at: new Date().toISOString()
+    // last_notified_at is owned by the notification function: never overwrite it from a device.
+    updated_at: new Date(lastChangedAt(state)).toISOString()
   };
 }
 
@@ -66,13 +67,20 @@ async function syncState(state: CoilState | null) {
 async function loadRemoteState(user: User) {
   if (!supabase) return;
   loadingRemote = true;
-  const [{ data: settings }, { data: events }] = await Promise.all([
+  const [{ data: settings, error: settingsError }, { data: events, error: eventsError }] = await Promise.all([
     supabase.from('coil_settings').select('*').eq('user_id', user.id).maybeSingle(),
     supabase.from('coil_events').select('*').eq('user_id', user.id).order('occurred_at', { ascending: false })
   ]);
 
+  // Keep the local state untouched when the remote one could not be read.
+  if (settingsError || eventsError) {
+    loadingRemote = false;
+    return;
+  }
+
+  let needsSync = true;
   if (settings) {
-    coilState.set({
+    const merged = mergeStates(getState(), {
       coilCount: settings.coil_count,
       initialCoilCount: settings.initial_coil_count,
       deadline: settings.deadline,
@@ -81,6 +89,7 @@ async function loadRemoteState(user: User) {
       intervalDays: Number(settings.interval_days),
       postponeUntil: settings.postpone_until,
       lastNotifiedAt: settings.last_notified_at,
+      updatedAt: settings.updated_at,
       events: (events ?? []).map((event) => ({
         id: event.id,
         type: event.type,
@@ -88,11 +97,13 @@ async function loadRemoteState(user: User) {
         amount: event.amount ?? undefined
       }))
     });
-  } else {
-    const localState = getState();
-    if (localState) await syncState(localState);
+    needsSync = merged.needsSync;
+    coilState.set(merged.state);
   }
   loadingRemote = false;
+
+  const state = getState();
+  if (needsSync && state) await syncState(state);
 }
 
 function getState() {
@@ -156,6 +167,7 @@ export function createPlan(coilCount: number, deadline: string) {
     intervalDays,
     postponeUntil: null,
     lastNotifiedAt: null,
+    updatedAt: now.toISOString(),
     events: []
   });
 }
@@ -177,6 +189,7 @@ export function changeCoil() {
       intervalDays,
       postponeUntil: null,
       lastNotifiedAt: null,
+      updatedAt: now.toISOString(),
       events: [event, ...state.events]
     };
   });
@@ -189,7 +202,7 @@ export function postponeChange() {
     const next = new Date(state.nextChangeAt);
     const nextChangeAt = addDays(next, 1);
     const event: CoilEvent = { id: crypto.randomUUID(), type: 'postpone', occurredAt: now.toISOString() };
-    return { ...state, nextChangeAt, postponeUntil: addDays(now, 1), lastNotifiedAt: null, events: [event, ...state.events] };
+    return { ...state, nextChangeAt, postponeUntil: addDays(now, 1), lastNotifiedAt: null, updatedAt: now.toISOString(), events: [event, ...state.events] };
   });
 }
 
@@ -197,7 +210,7 @@ export function refill(amount: number) {
   coilState.update((state) => {
     if (!state || amount < 1) return state;
     const event: CoilEvent = { id: crypto.randomUUID(), type: 'refill', occurredAt: new Date().toISOString(), amount };
-    return { ...state, coilCount: state.coilCount + amount, events: [event, ...state.events] };
+    return { ...state, coilCount: state.coilCount + amount, updatedAt: event.occurredAt, events: [event, ...state.events] };
   });
 }
 
@@ -206,7 +219,7 @@ export function updateDeadline(deadline: string) {
     if (!state) return state;
     const now = new Date();
     const intervalDays = daysBetween(now, new Date(deadline)) / Math.max(1, state.coilCount);
-    return { ...state, deadline: new Date(deadline).toISOString(), intervalDays, nextChangeAt: addDays(now, intervalDays), lastNotifiedAt: null };
+    return { ...state, deadline: new Date(deadline).toISOString(), intervalDays, nextChangeAt: addDays(now, intervalDays), lastNotifiedAt: null, updatedAt: now.toISOString() };
   });
 }
 
