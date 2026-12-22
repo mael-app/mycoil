@@ -1,4 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="mycoil">
-  <rect width="64" height="64" rx="18" fill="#ddf26d"/>
-  <path d="M36 8 18 36h12l-2 20 18-28H34z" fill="#151311"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="mycoil"><rect width="64" height="64" rx="14" fill="#211a2b"/><g transform="translate(-1.24 0) scale(1)"><g fill="none" stroke-linecap="round"><g stroke="#5b566b" stroke-width="3.6"><path d="M15 44V51M51.48 20V13"/><path d="M21.08 20L22.6 44"/><path d="M28.68 20L30.2 44"/><path d="M36.28 20L37.8 44"/><path d="M43.88 20L45.4 44"/></g><path d="M8.24 32H58.24" stroke="#eeecf3" stroke-width="10" stroke-linecap="butt"/><g stroke-width="4.6"><path d="M15 44L21.08 20" stroke="#6b5458"/><path d="M22.6 44L28.68 20" stroke="#6b5458"/><path d="M30.2 44L36.28 20" stroke="#ff6a2b"/><path d="M37.8 44L43.88 20" stroke="#a3a8bd"/><path d="M45.4 44L51.48 20" stroke="#a3a8bd"/></g></g></g></svg>
