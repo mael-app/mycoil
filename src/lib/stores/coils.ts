@@ -1,8 +1,8 @@
-import { browser } from '$app/environment';
-import { supabase } from '$lib/supabase';
+import { browser } from '$app/env';
+import { supabase } from '#lib/supabase.ts';
 import type { User } from '@supabase/supabase-js';
 import { writable } from 'svelte/store';
-import type { CoilEvent, CoilState } from '$lib/types';
+import type { CoilEvent, CoilState } from '#lib/types.ts';
 
 const STORAGE_KEY = 'mycoil-state';
 
